@@ -9,9 +9,23 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - run: unzip -q vita-native-Shig-main.zip
-      - run: grep -n PCSE00787 vita-native-Shig-main/app/src/main/java/dev/vitanative/library/Game.java
-      - run: |
+      - name: Unzip
+        run: |
+          ls -la
+          unzip -q vita-native-Shig-main.zip
+          ls -la
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          p = "vita-native-Shig-main/app/src/main/java/dev/vitanative/library/Game.java"
+          s = open(p).read()
+          if "PCSE00787" not in s:
+              s = s.replace('"1.00"));', '"1.00"),\n            new Game("PCSE00787", "Senran Kagura Estival Versus", "1.21"));', 1)
+              open(p, "w").write(s)
+          PY
+          grep -n PCSE00787 vita-native-Shig-main/app/src/main/java/dev/vitanative/library/Game.java
+      - name: Build APK
+        run: |
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
