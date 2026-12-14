@@ -1,0 +1,23 @@
+name: Build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: unzip -q vita-native-Shig-main.zip
+      - run: grep -n PCSE00787 vita-native-Shig-main/app/src/main/java/dev/vitanative/library/Game.java
+      - run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          cd vita-native-Shig-main
+          python3 tools/build_debug.py --jdk "$JAVA_HOME" --platform "$SDK/platforms/android-35" --build-tools "$SDK/build-tools/35.0.0"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vita-native-debug
+          path: vita-native-Shig-main/build/vita-native-debug.apk
